@@ -55,6 +55,117 @@ html.light .shiki span {
   --nav-logo: color-mix(in oklab, #111 calc(var(--bar-logo-dark, 0) * 100%), var(--foreground));
 }
 
+/*
+ * The bar on a phone: the logo and a menu button. While the menu is open the bar is solid and takes the page's
+ * own colours, whatever the finale has set, because the sheet under it is the page colour.
+ */
+.site-nav {
+  transition: background-color 0.2s;
+}
+
+.site-nav[data-menu="open"] {
+  --nav-ink: var(--foreground);
+  --nav-muted: var(--muted);
+  --nav-logo: var(--foreground);
+  background-color: var(--background);
+}
+
+/* The menu button's two lines cross into an X. */
+.nav-toggle path {
+  transform-box: fill-box;
+  transform-origin: 50% center;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-toggle[data-open] path:first-child {
+  transform: translateY(3px) rotate(45deg);
+}
+
+.nav-toggle[data-open] path:last-child {
+  transform: translateY(-3px) rotate(-45deg);
+}
+
+/* The menu sheet fades in while its rows rise into place one after another, and leaves faster than it came. */
+.nav-sheet[data-state="open"] {
+  animation: nav-sheet-in 0.26s ease-out both;
+}
+
+.nav-sheet[data-state="closing"] {
+  animation: nav-sheet-out 0.2s ease-in both;
+}
+
+.nav-sheet[data-state="open"] .nav-sheet-rows > * {
+  animation: nav-row-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nav-sheet-rows > :nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.nav-sheet-rows > :nth-child(3) {
+  animation-delay: 80ms;
+}
+
+@keyframes nav-sheet-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes nav-sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes nav-sheet-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes nav-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-sheet[data-state="closing"] {
+    animation-name: nav-sheet-fade-out;
+  }
+
+  .nav-sheet[data-state="open"] .nav-sheet-rows > * {
+    animation: none;
+  }
+
+  .nav-toggle path {
+    transition: none;
+  }
+}
+
+/* The theme choice in the menu. The chosen side is keyed on the page's own class, so it is right before script runs. */
+.theme-segment button {
+  display: flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--muted);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+html.light .theme-segment [data-option="light"],
+html.dark .theme-segment [data-option="dark"] {
+  background-color: color-mix(in oklab, var(--foreground) 12%, var(--surface));
+  color: var(--foreground);
+}
+
 /* The home page finale. --finale-word is the wordmark's font size, set from script once the word is measured. */
 .finale {
   --finale-word: calc((100vw - 3rem) / 3.6);
