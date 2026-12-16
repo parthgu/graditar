@@ -71,7 +71,11 @@ export default function About() {
 
           <Section title="Open source">
             <P>
-              Graditar is written by Parth Gupta and is free to use under the{" "}
+              Graditar is written by{" "}
+              <a href="https://github.com/parthgu" target="_blank" rel="noreferrer" className={LINK}>
+                Parth Gupta
+              </a>{" "}
+              and is free to use under the{" "}
               <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer" className={LINK}>
                 MIT license
               </a>
