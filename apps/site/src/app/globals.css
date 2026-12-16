@@ -21,3 +21,22 @@ html.light {
   --accent: oklch(0.2 0 0);
   --accent-foreground: oklch(0.98 0 0);
 }
+
+/* Highlighted code. Each token carries both theme colours; pick one. */
+.shiki,
+.shiki span {
+  color: var(--shiki-dark);
+}
+
+html.light .shiki,
+html.light .shiki span {
+  color: var(--shiki-light);
+}
+
+.shiki {
+  overflow-x: auto;
+  padding: 1rem 3rem 1rem 1.125rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+}

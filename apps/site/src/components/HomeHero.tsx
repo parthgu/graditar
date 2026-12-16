@@ -5,42 +5,15 @@ import { graditar } from "graditar";
 import Link from "next/link";
 import { useState } from "react";
 import { LIBRARIES, LIBRARY_LABELS, snippet, type Library } from "@/lib/snippet";
-import { CheckIcon, CopyIcon, ShuffleIcon } from "./icons";
+import { CopyButton } from "./CopyButton";
+import { ShuffleIcon } from "./icons";
+import { InstallCommand } from "./InstallCommand";
 import { Picker, PICKER_PILL } from "./Picker";
-
-const INSTALL = {
-  npm: "npm i graditar",
-  pnpm: "pnpm add graditar",
-  bun: "bun add graditar",
-  yarn: "yarn add graditar",
-} as const;
-type Manager = keyof typeof INSTALL;
 
 const NAMES = ["ada", "grace", "linus", "margaret", "alan", "hedy", "dennis", "radia", "ken", "barbara", "tim", "katherine"];
 
-function CopyButton({ text, label, className }: { text: string; label: string; className?: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      isIconOnly
-      size="sm"
-      variant="ghost"
-      aria-label={label}
-      className={className}
-      onPress={async () => {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      }}
-    >
-      {copied ? <CheckIcon /> : <CopyIcon />}
-    </Button>
-  );
-}
-
 export function HomeHero() {
   const [seed, setSeed] = useState("ada");
-  const [manager, setManager] = useState<Manager>("npm");
   const [library, setLibrary] = useState<Library>("shadcn");
   const code = snippet(seed, {}, "react", library);
 
@@ -83,28 +56,7 @@ export function HomeHero() {
       </div>
 
       <div className="flex min-w-0 flex-col gap-6">
-        <div className="flex flex-col items-start gap-2">
-          <div className="border-border flex rounded-full border p-0.5 text-xs">
-            {(Object.keys(INSTALL) as Manager[]).map((m) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={manager === m}
-                onClick={() => setManager(m)}
-                className={`rounded-full px-3 py-1 font-mono transition-colors ${
-                  manager === m ? "bg-foreground text-background" : "text-muted hover:text-foreground"
-                }`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-          <div className="bg-surface border-border flex items-center gap-3 rounded-xl border py-1.5 pr-1.5 pl-4 font-mono text-sm">
-            <span className="text-muted">$</span>
-            {INSTALL[manager]}
-            <CopyButton text={INSTALL[manager]} label="Copy install command" />
-          </div>
-        </div>
+        <InstallCommand />
 
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
