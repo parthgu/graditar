@@ -78,6 +78,9 @@ web_modules/
 .next
 out
 
+# Vercel CLI project link and build output
+.vercel
+
 # Nuxt.js build / generate output
 .nuxt
 dist
