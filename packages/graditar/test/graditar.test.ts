@@ -90,3 +90,27 @@ describe("pinned traits", () => {
     expect(graditarCss("ada", { highlight: 0 })).not.toContain("#ffffff");
   });
 });
+
+describe("blob count", () => {
+  const hexes = (css: string) => new Set(css.match(/#[0-9a-f]{6}/g));
+
+  it("stays between 3 and 9 when left to the seed", () => {
+    const counts = new Set(Array.from({ length: 500 }, (_, i) => graditarSpec(`u${i}`).spots.length));
+    expect([...counts].sort()).toEqual([3, 4, 5, 6, 7, 8, 9]);
+  });
+
+  it("covers 1 to 9 when pinned", () => {
+    expect(graditarSpec("ada", { spots: 0 }).spots).toHaveLength(1);
+    expect(graditarSpec("ada", { spots: 0.5 }).spots).toHaveLength(5);
+    expect(graditarSpec("ada", { spots: 1 }).spots).toHaveLength(9);
+  });
+
+  it("draws one blob as a single flat colour", () => {
+    expect(hexes(graditarCss("ada", { spots: 0, highlight: 0 })).size).toBe(1);
+  });
+
+  it("shows one more colour with each blob, up to the palette", () => {
+    expect(hexes(graditarCss("ada", { spots: 0.125, highlight: 0 })).size).toBe(2);
+    expect(hexes(graditarCss("ada", { spots: 0.25, highlight: 0 })).size).toBe(3);
+  });
+});

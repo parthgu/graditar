@@ -23,7 +23,11 @@ export interface Traits {
   harmony: number;
   /** 0 is pale and soft, 1 is deep and vivid. */
   tone: number;
-  /** How many blobs of colour: 0 few, 1 many. */
+  /**
+   * How many blobs of colour, from one (0) to nine (1). The first blob takes
+   * the background's colour, so one blob is a single flat colour, two blobs
+   * show two colours, and so on. Left to the seed, this stays at three or more.
+   */
   spots: number;
   /** How far the blobs sit from the centre. */
   spread: number;
@@ -189,7 +193,9 @@ export const TRAITS: readonly (keyof Traits)[] = [
 /** How many colour harmonies the harmony trait is divided into. */
 export const HARMONY_COUNT: number = 7;
 /** Fewest and most blobs the spots trait can produce. */
-export const SPOT_RANGE: readonly [number, number] = [4, 9];
+export const SPOT_RANGE: readonly [number, number] = [1, 9];
+/** The fewest blobs a seed chooses on its own. Fewer are only reachable by pinning. */
+const SEED_MIN_SPOTS = 3;
 
 const round = (v: number): number => Math.round(v * 10) / 10;
 
@@ -202,6 +208,11 @@ export function graditarSpec(seed: Seed, options: GraditarOptions = {}): Gradita
   TRAITS.forEach((key, i) => {
     traits[key] = pick(options[key], unit(h, i));
   });
+  if (options.spots === undefined) {
+    // Keep unpinned avatars in the upper part of the range, where they read as a mesh.
+    const floor = (SEED_MIN_SPOTS - SPOT_RANGE[0]) / (SPOT_RANGE[1] - SPOT_RANGE[0]);
+    traits.spots = floor + (1 - floor) * traits.spots;
+  }
 
   // Colours.
   const baseHue = traits.hue * 360;
@@ -220,7 +231,7 @@ export function graditarSpec(seed: Seed, options: GraditarOptions = {}): Gradita
 
   // Blobs. The layout trait picks an independent stream of positions.
   const g = mix(h ^ Math.imul(Math.floor(traits.layout * 65535) + 1, 0x85ebca6b));
-  const count = 4 + Math.round(traits.spots * 5);
+  const count = SPOT_RANGE[0] + Math.round(traits.spots * (SPOT_RANGE[1] - SPOT_RANGE[0]));
   const reach = 24 + 26 * traits.spread;
   const grow = 0.95 + 0.25 * traits.softness;
   const spots: Spot[] = [];
@@ -361,7 +372,7 @@ export function graditarSvg(seed: Seed, options: SvgOptions = {}): string {
   );
 }
 
-/** The SVG as a data URI, for `<img src>`, emails and Open Graph images. */
+/** The SVG as a data URI, for `<img src>`. Email clients and social cards need a PNG made from the SVG. */
 export function graditarDataUri(seed: Seed, options?: SvgOptions): string {
   return (
     "data:image/svg+xml," +
