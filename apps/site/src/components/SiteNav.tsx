@@ -8,6 +8,7 @@ import { GitHubIcon, MoonIcon, SunIcon } from "./icons";
 const LINKS = [
   { href: "/", label: "Home" },
   { href: "/editor", label: "Editor" },
+  { href: "/docs", label: "Docs" },
 ];
 
 /** Flips between light and dark, and remembers the choice. There is no "system" option. */
