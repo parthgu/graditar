@@ -3,7 +3,6 @@
 import { graditar } from "graditar";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { GitHubIcon } from "./icons";
 
 /** The logo's seed. The full-screen gradient is that same avatar, drawn as large as the window. */
 const SEED = "graditar";
@@ -31,6 +30,25 @@ const MARGIN = 96;
 /** How much of the gradient's brightness the halo carries at an edge, and how much white the rim adds there. */
 const HALO = 0.75;
 const RIM = 0.34;
+
+/** The footer's links, in the three groups it shows them in. */
+const SITE_LINKS = [
+  { href: "/editor", label: "Editor" },
+  { href: "/docs", label: "Docs" },
+];
+const ABOUT_LINKS = [
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
+  { href: "/privacy", label: "Privacy" },
+];
+const DEVELOPER_LINKS = [
+  { href: "https://github.com/parthgu/graditar", label: "GitHub" },
+  { href: "https://www.npmjs.com/package/graditar", label: "npm" },
+  { href: "/llms.txt", label: "llms.txt" },
+  { href: "/openapi.json", label: "OpenAPI" },
+];
+/** Footer links take the finale's ink colour and only change in strength, so they follow it through the scroll. */
+const FOOTER_LINK = "opacity-70 transition-opacity hover:opacity-100";
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
@@ -361,8 +379,8 @@ export function HomeFinale() {
             </div>
           </div>
 
-          <footer className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-x-8 gap-y-10 px-5 pb-4 text-sm sm:grid-cols-[2fr_1fr_1fr]">
-            <div className="col-span-2 flex flex-col gap-3 sm:col-span-1">
+          <footer className="mx-auto grid w-full max-w-5xl grid-cols-3 gap-x-6 gap-y-10 px-5 pb-4 text-sm sm:grid-cols-[2fr_1fr_1fr_1fr_1fr] sm:gap-x-8">
+            <div className="col-span-3 flex flex-col gap-3 sm:col-span-1">
               <Link href="/" className="flex items-center gap-2 font-medium">
                 <span className="size-5 rounded-full" style={graditar(SEED)} />
                 graditar
@@ -370,23 +388,39 @@ export function HomeFinale() {
               <p className="max-w-xs opacity-70">MIT licensed. Every avatar on this page is plain CSS.</p>
             </div>
             <nav aria-label="Site" className="flex flex-col items-start gap-2">
-              <Link href="/editor" className="opacity-70 transition-opacity hover:opacity-100">
-                Editor
-              </Link>
-              <Link href="/docs" className="opacity-70 transition-opacity hover:opacity-100">
-                Docs
-              </Link>
+              {SITE_LINKS.map((link) => (
+                <Link key={link.href} href={link.href} className={FOOTER_LINK}>
+                  {link.label}
+                </Link>
+              ))}
             </nav>
-            <div className="flex flex-col items-start gap-2">
-              <a
-                href="https://github.com/parthgu/graditar"
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-2 opacity-70 transition-opacity hover:opacity-100"
-              >
-                <GitHubIcon /> GitHub
-              </a>
-            </div>
+            <nav aria-label="About" className="flex flex-col items-start gap-2">
+              {ABOUT_LINKS.map((link) => (
+                <Link key={link.href} href={link.href} className={FOOTER_LINK}>
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+            {/*
+              Plain anchors: these leave the site or point at files, and Link is for pages. One column on a phone.
+              From sm up the four sit as two columns of two on the footer's own tracks, so no column is taller than
+              three links and the footer stays about as tall as it was.
+            */}
+            <nav
+              aria-label="Developers"
+              className="flex flex-col items-start gap-2 sm:col-span-2 sm:grid sm:grid-flow-col sm:grid-cols-subgrid sm:grid-rows-[auto_auto] sm:content-start sm:justify-items-start sm:gap-x-8"
+            >
+              {DEVELOPER_LINKS.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className={FOOTER_LINK}
+                  {...(link.href.startsWith("/") ? {} : { target: "_blank", rel: "noreferrer" })}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
           </footer>
 
           {/* Room for the part of the word that shows above the bottom edge. */}
