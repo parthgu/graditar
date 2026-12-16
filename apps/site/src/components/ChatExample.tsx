@@ -2,11 +2,11 @@ import { Avatar } from "@heroui/react";
 import { graditar } from "graditar";
 
 const MESSAGES: { name: string; time: string; lines: string[] }[] = [
-  { name: "elif", time: "8:02", lines: ["forecast is clear for saturday", "who wants to do the ridge loop?"] },
-  { name: "omar", time: "8:05", lines: ["in. I can drive if we leave before 7"] },
-  { name: "sam", time: "8:06", lines: ["only if there is coffee on the way"] },
-  { name: "elif", time: "8:09", lines: ["bakery at the trailhead opens at 6:30"] },
-  { name: "jonas", time: "8:11", lines: ["count me in, I'm bringing the dog"] },
+  { name: "elif", time: "10:14", lines: ["the new checkout flow is on staging", "can someone try it on a phone before standup?"] },
+  { name: "omar", time: "10:17", lines: ["on it. the address form jumps when the keyboard opens"] },
+  { name: "sam", time: "10:19", lines: ["that one is mine, the fix is in review"] },
+  { name: "elif", time: "10:21", lines: ["thanks. I'll move the demo to thursday"] },
+  { name: "jonas", time: "10:24", lines: ["thursday works, I'll have the pricing test numbers by then"] },
 ];
 
 const MEMBERS = ["elif", "omar", "sam", "jonas"];
@@ -36,7 +36,7 @@ export function ChatExample() {
       <div className="bg-surface border-border overflow-hidden rounded-2xl border">
         <div className="border-border flex items-center justify-between border-b px-5 py-3">
           <span className="font-mono text-sm">
-            <span className="text-muted"># </span>trail-crew
+            <span className="text-muted"># </span>checkout-redesign
           </span>
           <div className="flex items-center">
             {MEMBERS.map((name) => (
