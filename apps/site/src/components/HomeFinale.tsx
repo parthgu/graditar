@@ -31,7 +31,7 @@ const MARGIN = 96;
 const HALO = 0.75;
 const RIM = 0.34;
 
-/** The footer's page links. The second group's pages are not written yet. */
+/** The footer's links, in the three groups it shows them in. */
 const SITE_LINKS = [
   { href: "/editor", label: "Editor" },
   { href: "/docs", label: "Docs" },
