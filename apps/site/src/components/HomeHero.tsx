@@ -19,8 +19,9 @@ export function HomeHero() {
 
   return (
     <section className="mx-auto grid min-h-svh max-w-5xl items-center gap-12 px-5 pt-24 pb-16 lg:grid-cols-2 lg:gap-20">
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-col gap-5">
+      {/* One column below lg, where everything in the hero is centred; side by side and left-aligned from lg up. */}
+      <div className="flex flex-col items-center gap-8 text-center lg:items-start lg:text-left">
+        <div className="flex flex-col items-center gap-5 lg:items-start">
           <h1 className="text-5xl leading-[1.05] font-medium tracking-tight text-balance sm:text-6xl">
             Beautiful deterministic avatar fallbacks
           </h1>
@@ -56,7 +57,7 @@ export function HomeHero() {
       </div>
 
       <div className="flex min-w-0 flex-col gap-6">
-        <InstallCommand />
+        <InstallCommand className="items-center lg:items-start" />
 
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
@@ -76,13 +77,13 @@ export function HomeHero() {
           </div>
         </div>
 
-        <p className="text-muted text-sm">
+        <p className="text-muted text-center text-sm text-balance lg:text-left lg:text-wrap">
           One function, no component to adopt. It returns a style, so the avatar is already there in server-rendered
           HTML.
         </p>
         <Link
           href={`/editor?seed=${encodeURIComponent(seed)}`}
-          className="text-muted hover:text-foreground text-sm transition-colors"
+          className="text-muted hover:text-foreground text-center text-sm transition-colors lg:text-left"
         >
           Tune every trait in the editor →
         </Link>

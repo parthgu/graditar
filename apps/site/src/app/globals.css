@@ -40,3 +40,80 @@ html.light .shiki span {
   font-size: 13px;
   line-height: 1.65;
 }
+
+/*
+ * The bar over the home page finale. The finale sets three numbers from 0 to 1 as its gradient arrives behind the
+ * bar: the fade steps aside, then the links go dark, then the logo. The gradient is light in both themes.
+ */
+.site-nav-fade {
+  opacity: calc(1 - var(--bar-fade-off, 0));
+}
+
+.site-nav {
+  --nav-ink: color-mix(in oklab, #111 calc(var(--bar-links-dark, 0) * 100%), var(--foreground));
+  --nav-muted: color-mix(in oklab, rgb(17 17 17 / 0.62) calc(var(--bar-links-dark, 0) * 100%), var(--muted));
+  --nav-logo: color-mix(in oklab, #111 calc(var(--bar-logo-dark, 0) * 100%), var(--foreground));
+}
+
+/* The home page finale. --finale-word is the wordmark's font size, set from script once the word is measured. */
+.finale {
+  --finale-word: calc((100vw - 3rem) / 3.6);
+  --finale-veil: 0;
+}
+
+/* Dark on the gradient, the page's own text colour once the veil is back. */
+.finale-ink {
+  --ink: color-mix(in oklab, var(--foreground) calc(var(--finale-veil) * 100%), #111);
+  --paper: color-mix(in oklab, var(--background) calc(var(--finale-veil) * 100%), #fff);
+  color: var(--ink);
+}
+
+.finale-button {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/*
+ * The mask that the #finale-sheet filter turns into a page-coloured sheet with holes. It is 96px larger than the
+ * window on every side; .finale-window is the window itself, for the things placed against it.
+ */
+.finale-sheet {
+  position: absolute;
+  inset: -96px;
+  background: #000;
+  filter: url(#finale-sheet);
+}
+
+.finale-window {
+  position: absolute;
+  inset: 96px;
+}
+
+/*
+ * --goo is the cut-off filter, set from script during the close. The layer clips to the sheet: the stretched
+ * word reaches far outside it, and an unclipped filter works on all of that area every frame.
+ */
+.finale-goo {
+  overflow: hidden;
+  filter: var(--goo, none);
+  will-change: filter;
+}
+
+/*
+ * The bottom edge crops the word a fifth of the way up its capitals. It stretches from that crop line, so the
+ * feet of the letters stay below the edge however tall it gets.
+ */
+.finale-word {
+  bottom: -0.28em;
+  font-size: var(--finale-word);
+  transform-origin: 50% 0.72em;
+}
+
+.finale-reserve {
+  height: calc(var(--finale-word) * 0.72);
+}
+
+/* The opening shape is a small drawing stretched large. The blur smooths the stepped edge that leaves. */
+.finale-curtain {
+  filter: blur(0.55vmax);
+}

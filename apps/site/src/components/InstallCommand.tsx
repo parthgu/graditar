@@ -11,11 +11,11 @@ const INSTALL = {
 } as const;
 type Manager = keyof typeof INSTALL;
 
-/** The install line, with a tab per package manager. */
-export function InstallCommand() {
+/** The install line, with a tab per package manager. `className` sets how the two rows line up; left by default. */
+export function InstallCommand({ className = "items-start" }: { className?: string }) {
   const [manager, setManager] = useState<Manager>("npm");
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className={`flex flex-col gap-2 ${className}`}>
       <div className="border-border flex rounded-full border p-0.5 text-xs">
         {(Object.keys(INSTALL) as Manager[]).map((m) => (
           <button

@@ -30,9 +30,9 @@ export function SiteNav() {
   return (
     <>
       {/* No bar: the page fades out under the links as it scrolls up. */}
-      <div className="from-background pointer-events-none fixed inset-x-0 top-0 z-10 h-20 bg-linear-to-b to-transparent" />
-      <header className="fixed inset-x-0 top-0 z-20 grid h-14 grid-cols-[1fr_auto_1fr] items-center px-5">
-      <Link href="/" className="flex items-center gap-2 justify-self-start text-sm font-medium" aria-label="Graditar home">
+      <div className="site-nav-fade from-background pointer-events-none fixed inset-x-0 top-0 z-10 h-20 bg-linear-to-b to-transparent" />
+      <header className="site-nav fixed inset-x-0 top-0 z-20 grid h-14 grid-cols-[1fr_auto_1fr] items-center px-5">
+      <Link href="/" className="flex items-center gap-2 justify-self-start text-sm font-medium text-(--nav-logo)" aria-label="Graditar home">
         <span className="size-5 rounded-full" style={graditar("graditar")} />
         graditar
       </Link>
@@ -42,7 +42,7 @@ export function SiteNav() {
             key={link.href}
             href={link.href}
             aria-current={pathname === link.href ? "page" : undefined}
-            className={pathname === link.href ? "text-foreground" : "text-muted hover:text-foreground transition-colors"}
+            className={pathname === link.href ? "text-(--nav-ink)" : "text-(--nav-muted) hover:text-(--nav-ink) transition-colors"}
           >
             {link.label}
           </Link>
