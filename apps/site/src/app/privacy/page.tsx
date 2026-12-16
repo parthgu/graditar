@@ -103,6 +103,20 @@ export default function Privacy() {
             </P>
           </Section>
 
+          <Section title="The avatar URL">
+            <P>
+              The site can also draw an avatar for a seed sent in an address, as <C>/api/v1/avatar.svg?seed=ada</C>,
+              for places where the library cannot run. Unlike the library, this sends the seed to the server. When a
+              page shows an avatar this way, the visitor&apos;s browser sends the seed in that address, along with the
+              usual details of a request and, where the browser includes it, the address of the page showing the image.
+            </P>
+            <P>
+              The site&apos;s code uses the seed only to draw the image and does not store it. The hosting provider may
+              keep the address in its request logs. A seed can be an email address or a user id, so if you use the
+              avatar URL, send an id that means nothing outside your own system.
+            </P>
+          </Section>
+
           <Section title="Questions">
             <P>
               Open an issue on <External href="https://github.com/parthgu/graditar/issues">GitHub</External>.
