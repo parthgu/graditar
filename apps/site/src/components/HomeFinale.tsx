@@ -45,7 +45,6 @@ const DEVELOPER_LINKS = [
   { href: "https://github.com/parthgu/graditar", label: "GitHub" },
   { href: "https://www.npmjs.com/package/graditar", label: "npm" },
   { href: "/llms.txt", label: "llms.txt" },
-  { href: "/openapi.json", label: "OpenAPI" },
 ];
 /** Footer links take the finale's ink colour and only change in strength, so they follow it through the scroll. */
 const FOOTER_LINK = "opacity-70 transition-opacity hover:opacity-100";
@@ -379,7 +378,7 @@ export function HomeFinale() {
             </div>
           </div>
 
-          <footer className="mx-auto grid w-full max-w-5xl grid-cols-3 gap-x-6 gap-y-10 px-5 pb-4 text-sm sm:grid-cols-[2fr_1fr_1fr_1fr_1fr] sm:gap-x-8">
+          <footer className="mx-auto grid w-full max-w-5xl grid-cols-3 gap-x-6 gap-y-10 px-5 pb-4 text-sm sm:grid-cols-[2fr_1fr_1fr_1fr] sm:gap-x-8">
             <div className="col-span-3 flex flex-col gap-3 sm:col-span-1">
               <Link href="/" className="flex items-center gap-2 font-medium">
                 <span className="size-5 rounded-full" style={graditar(SEED)} />
@@ -401,15 +400,8 @@ export function HomeFinale() {
                 </Link>
               ))}
             </nav>
-            {/*
-              Plain anchors: these leave the site or point at files, and Link is for pages. One column on a phone.
-              From sm up the four sit as two columns of two on the footer's own tracks, so no column is taller than
-              three links and the footer stays about as tall as it was.
-            */}
-            <nav
-              aria-label="Developers"
-              className="flex flex-col items-start gap-2 sm:col-span-2 sm:grid sm:grid-flow-col sm:grid-cols-subgrid sm:grid-rows-[auto_auto] sm:content-start sm:justify-items-start sm:gap-x-8"
-            >
+            {/* Plain anchors: these leave the site or point at files, and Link is for pages. */}
+            <nav aria-label="Developers" className="flex flex-col items-start gap-2">
               {DEVELOPER_LINKS.map((link) => (
                 <a
                   key={link.href}
