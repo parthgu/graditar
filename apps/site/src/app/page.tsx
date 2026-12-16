@@ -1,4 +1,5 @@
 import { graditar } from "graditar";
+import { ChatExample } from "@/components/ChatExample";
 import { HomeHero } from "@/components/HomeHero";
 
 const WALL = Array.from({ length: 280 }, (_, i) => `wall-${i}`);
@@ -18,7 +19,9 @@ export default function Home() {
         ))}
       </section>
 
-      <footer className="text-muted mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-16 text-xs">
+      <ChatExample />
+
+      <footer className="text-muted mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 pt-4 pb-16 text-xs">
         <span>MIT licensed. Every avatar on this page is plain CSS.</span>
         <a href="https://github.com/parthgu/graditar" target="_blank" rel="noreferrer" className="underline underline-offset-4">
           GitHub
