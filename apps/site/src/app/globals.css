@@ -185,46 +185,22 @@ html.dark .theme-segment [data-option="dark"] {
 }
 
 /*
- * The mask that the #finale-sheet filter turns into a page-coloured sheet with holes. It is 96px larger than the
- * window on every side; .finale-window is the window itself, for the things placed against it.
+ * The sheet's canvas. It is as tall as the window gets, so on a phone it does not have to be resized each time
+ * the browser's bars slide in or out; the stage crops what is below the window.
  */
 .finale-sheet {
-  position: absolute;
-  inset: -96px;
-  background: #000;
-  filter: url(#finale-sheet);
-}
-
-.finale-window {
-  position: absolute;
-  inset: 96px;
+  height: 100vh;
+  height: max(100lvh, 100%);
 }
 
 /*
- * --goo is the cut-off filter, set from script during the close. The layer clips to the sheet: the stretched
- * word reaches far outside it, and an unclipped filter works on all of that area every frame.
- */
-.finale-goo {
-  overflow: hidden;
-  filter: var(--goo, none);
-  will-change: filter;
-}
-
-/*
- * The bottom edge crops the word a fifth of the way up its capitals. It stretches from that crop line, so the
- * feet of the letters stay below the edge however tall it gets.
+ * The word as the page lays it out, for measuring. The bottom edge crops it a fifth of the way up its capitals.
  */
 .finale-word {
   bottom: -0.28em;
   font-size: var(--finale-word);
-  transform-origin: 50% 0.72em;
 }
 
 .finale-reserve {
   height: calc(var(--finale-word) * 0.72);
-}
-
-/* The opening shape is a small drawing stretched large. The blur smooths the stepped edge that leaves. */
-.finale-curtain {
-  filter: blur(0.55vmax);
 }
