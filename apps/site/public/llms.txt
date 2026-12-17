@@ -231,6 +231,7 @@ A seed draws the same avatar for as long as you stay on the same major version o
 ## Docs
 
 - [Documentation](https://graditar.dev/docs): The same material as this file, written for people, with each trait shown as a row of live avatars.
+- [Examples](https://graditar.dev/examples): Uses beyond avatars, each with its code: project covers, workspace icons, playlist art, profile banners, gradient text, labels, cards and page backdrops.
 - [Editor](https://graditar.dev/editor): An interactive page where you tune an avatar, pin traits by eye and copy the matching code.
 
 ## Source

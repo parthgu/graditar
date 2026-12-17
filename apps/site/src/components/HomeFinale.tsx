@@ -30,6 +30,7 @@ const RIM = 0.34;
 /** The footer's links, in the three groups it shows them in. */
 const SITE_LINKS = [
   { href: "/editor", label: "Editor" },
+  { href: "/examples", label: "Examples" },
   { href: "/docs", label: "Docs" },
 ];
 const ABOUT_LINKS = [

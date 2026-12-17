@@ -9,6 +9,7 @@ import { GitHubIcon, MoonIcon, SunIcon } from "./icons";
 const LINKS = [
   { href: "/", label: "Home" },
   { href: "/editor", label: "Editor" },
+  { href: "/examples", label: "Examples" },
   { href: "/docs", label: "Docs" },
 ];
 
