@@ -22,7 +22,7 @@ npm i graditar
 
 With another package manager: `pnpm add graditar`, `yarn add graditar` or `bun add graditar`.
 
-### Avatar fallback
+### Avatar
 
 `graditar(seed)` returns a style object with two keys, `backgroundColor` and `backgroundImage`. Put it in the `style` of any element:
 
@@ -37,6 +37,8 @@ export function UserAvatar({ userId }: { userId: string }) {
 ```
 
 When the project already has an avatar component with a fallback part, which is the part shown when the user has no photo, pass the object as that part's `style`. For example: `<AvatarFallback style={graditar(user.id)} />`. The name of the part depends on the component.
+
+The element does not have to be an avatar. The same call gives a background to a card, a cover or a whole page.
 
 ### Without a style object
 

@@ -5,7 +5,7 @@
 <h1 align="center">graditar</h1>
 
 <p align="center">
-  Deterministic gradient avatars as plain CSS or SVG. Give it a seed and it fills any avatar fallback slot, with nothing stored and nothing fetched.
+  Deterministic gradient avatars as plain CSS or SVG. Give it a seed and it returns a gradient for any element, with nothing stored and nothing fetched.
 </p>
 
 <p align="center">

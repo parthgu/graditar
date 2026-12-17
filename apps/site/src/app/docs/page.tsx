@@ -8,7 +8,7 @@ import { InstallCommand } from "@/components/InstallCommand";
 
 export const metadata: Metadata = {
   title: "Docs · Graditar",
-  description: "How to install Graditar, use it in an avatar fallback, pin traits and render images.",
+  description: "How to install Graditar, use it as an avatar, pin traits and render images.",
 };
 
 const SECTIONS = [
@@ -19,6 +19,7 @@ const SECTIONS = [
   { id: "traits", title: "Traits" },
   { id: "pinning", title: "Pinning traits" },
   { id: "sizes", title: "Sizes & shapes" },
+  { id: "beyond", title: "Beyond avatars" },
   { id: "images", title: "Images" },
   { id: "server", title: "Server rendering" },
   { id: "stability", title: "Stability" },
@@ -26,7 +27,7 @@ const SECTIONS = [
 ];
 
 const FUNCTIONS: [string, string, string][] = [
-  ["graditar(seed, options?)", "{ backgroundColor, backgroundImage }", "A style object for any element. This is the one you want for a fallback slot."],
+  ["graditar(seed, options?)", "{ backgroundColor, backgroundImage }", "A style object for any element. This is the one you want in React."],
   ["graditarCss(seed, options?)", "string", "The same gradient as a single CSS background value."],
   ["graditarSvg(seed, options?)", "string", "A standalone SVG document. Also accepts size and title."],
   ["graditarDataUri(seed, options?)", "string", "The SVG as a data URI, ready for an img src."],
@@ -83,6 +84,12 @@ const SHAPES = `const avatar = graditar("hedy");
 <div style={{ ...avatar, borderRadius: 18 }} /> // rounded square
 <div style={{ ...avatar }} /> // square`;
 
+const BEYOND = `// A cover for a project card, from the project's id.
+<div className="cover" style={graditar(project.id)} />
+
+// A backdrop for a whole page, from the workspace's id.
+document.body.style.background = graditarCss(workspace.id);`;
+
 const IMAGES = `import { graditarDataUri, graditarSvg } from "graditar";
 
 // As an image source.
@@ -136,6 +143,7 @@ function Sample({ label, style, size = 56 }: { label: string; style: CSSProperti
 }
 
 const PEOPLE = ["ada", "grace", "linus", "margaret", "alan", "hedy"];
+const PROJECTS = ["atlas", "harbor", "nimbus"];
 
 export default function Docs() {
   return (
@@ -150,8 +158,8 @@ export default function Docs() {
             <P>
               Graditar turns any seed, such as a user id, an email or a name, into a soft mesh-gradient avatar. The same
               seed always gives the same gradient, with nothing stored and nothing fetched. It is a plain function that
-              returns CSS or SVG, so it fills the fallback slot of the avatar component you already use and is already
-              there in server-rendered HTML.
+              returns CSS or SVG, so it goes on the element you already have and is already there in server-rendered
+              HTML.
             </P>
             <Demo>
               {PEOPLE.map((seed) => (
@@ -172,8 +180,9 @@ export default function Docs() {
             </P>
             <Code code={USAGE} />
             <P>
-              That example uses a shadcn/ui avatar, but nothing about it is specific to one library: the function
-              returns a background, and any element can take one. The{" "}
+              That example puts the gradient behind a shadcn/ui avatar&apos;s image, so it shows whenever a user has
+              no picture. Nothing about it is specific to one library, or to fallbacks: the function returns a
+              background, and any element can take one. The{" "}
               <Link href="/editor" className="text-foreground underline underline-offset-4">
                 editor
               </Link>{" "}
@@ -288,6 +297,23 @@ export default function Docs() {
                 <Sample key={size} label={`${size}px`} size={size} style={graditar("hedy")} />
               ))}
             </Demo>
+          </Section>
+
+          <Section id="beyond" title="Beyond avatars">
+            <P>
+              Nothing in the function knows it is drawing an avatar. It returns a background, so the same call gives a
+              project its cover, a card its header or a page its backdrop. Seed it with the id of the thing, and that
+              thing keeps its look everywhere it appears.
+            </P>
+            <Demo className="!items-stretch">
+              {PROJECTS.map((project) => (
+                <div key={project} className="border-border bg-background flex w-36 flex-col overflow-hidden rounded-xl border">
+                  <div className="h-20" style={graditar(project)} />
+                  <span className="text-muted px-3 py-2 font-mono text-[10px]">{project}</span>
+                </div>
+              ))}
+            </Demo>
+            <Code code={BEYOND} />
           </Section>
 
           <Section id="images" title="Images">

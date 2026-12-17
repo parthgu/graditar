@@ -41,9 +41,10 @@ export default function About() {
 
           <Section title="What it is for">
             <P>
-              Not everyone uploads a picture, and the avatar slot still has to show something. Graditar fills it with a
-              gradient worked out from the seed alone. The same seed always gives the same gradient, so a person looks
-              the same everywhere they appear, with nothing stored and nothing fetched.
+              Graditar gives a person, a team or anything else with an id a gradient of its own, worked out from the
+              seed alone. Use it as the avatar itself, or as what shows until someone uploads a picture. The same seed
+              always gives the same gradient, so a person looks the same everywhere they appear, with nothing stored
+              and nothing fetched.
             </P>
             <div className="bg-surface flex flex-wrap items-end justify-center gap-x-6 gap-y-5 rounded-2xl p-6">
               {SEEDS.map((seed) => (
