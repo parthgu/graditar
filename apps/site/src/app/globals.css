@@ -106,6 +106,10 @@ html.light .shiki span {
   animation-delay: 80ms;
 }
 
+.nav-sheet-rows > :nth-child(4) {
+  animation-delay: 120ms;
+}
+
 @keyframes nav-sheet-in {
   from {
     opacity: 0;

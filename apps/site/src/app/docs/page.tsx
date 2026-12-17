@@ -314,6 +314,13 @@ export default function Docs() {
               ))}
             </Demo>
             <Code code={BEYOND} />
+            <P>
+              The{" "}
+              <Link href="/examples" className="text-foreground underline underline-offset-4">
+                examples
+              </Link>{" "}
+              page has more: icons, banners, labels, text and image slots.
+            </P>
           </Section>
 
           <Section id="images" title="Images">
