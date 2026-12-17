@@ -3,6 +3,7 @@
 import { graditar } from "graditar";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { createFinaleSheet, type FinaleSheet, type SheetScene } from "@/lib/finaleSheet";
 
 /** The logo's seed. The full-screen gradient is that same avatar, drawn as large as the window. */
 const SEED = "graditar";
@@ -20,13 +21,8 @@ const CUT_BY = 0.4;
  */
 const OPEN_FROM = 0.16;
 const OPEN_SPAN = 0.6;
-/** Points along the edge of the rising shape. Enough that the curve shows no corners. */
-const EDGE_STEPS = 56;
-/** Pixels across the canvas the rising shape is drawn on. */
-const CURTAIN_WIDTH = 512;
-/** How far the mask reaches past the window on each side, in px. The stylesheet uses the same figure. */
-const MARGIN = 96;
-
+/** Height of the fade under the site bar, in px. The stylesheet and the bar use the same figure. */
+const FADE_HEIGHT = 80;
 /** How much of the gradient's brightness the halo carries at an edge, and how much white the rim adds there. */
 const HALO = 0.75;
 const RIM = 0.34;
@@ -55,10 +51,9 @@ const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
  * The end of the home page. A gradient rises from the bottom edge and fills the window, then closes into the
  * wordmark as the footer arrives.
  *
- * The gradient never moves. Over it lies a sheet in the page colour, and a black and white mask decides where the
- * sheet has holes: white shows the gradient, black is page. A black shape with a bell cut out of its lower edge
- * opens it, and the white word closes it. An SVG filter turns the mask into the sheet, and adds the glow along
- * every edge.
+ * The gradient never moves. Over it lies a sheet in the page colour, and a mask decides where the sheet has holes.
+ * A bell-shaped edge opens it, and the word closes it. The sheet is drawn on a canvas by the graphics card; see
+ * finaleSheet for how. This file decides what each scroll position shows.
  *
  * The close is a change of shape, not a fade. The word starts far taller than the window and badly out of focus,
  * and that blur is pushed through a brightness cut-off: anything above it shows the gradient, anything below it
@@ -68,46 +63,63 @@ const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 export function HomeFinale() {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const gooRef = useRef<HTMLDivElement>(null);
-  const floodRef = useRef<HTMLDivElement>(null);
-  const curtainRef = useRef<HTMLCanvasElement>(null);
-  const smearRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const wordRef = useRef<HTMLDivElement>(null);
-  const spreadRef = useRef<SVGFEGaussianBlurElement>(null);
-  const nearRef = useRef<SVGFEGaussianBlurElement>(null);
-  const haloRef = useRef<SVGFEColorMatrixElement>(null);
-  const rimRef = useRef<SVGFEColorMatrixElement>(null);
+  const capRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const section = sectionRef.current;
     const stage = stageRef.current;
-    const goo = gooRef.current;
-    const flood = floodRef.current;
-    const curtain = curtainRef.current;
-    const smear = smearRef.current;
+    const canvas = canvasRef.current;
     const word = wordRef.current;
-    const spread = spreadRef.current;
-    const nearBlur = nearRef.current;
-    const halo = haloRef.current;
-    const rim = rimRef.current;
-    if (!section || !stage || !goo || !flood || !curtain || !smear || !word || !spread || !nearBlur || !halo || !rim) return;
-    const pen = curtain.getContext("2d");
-    if (!pen) return;
+    const cap = capRef.current;
+    if (!section || !stage || !canvas || !word || !cap) return;
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const root = document.documentElement;
+    // The bar's numbers go on the bar itself. Set on the page's root they would restyle every element under it.
+    const bars = [...document.querySelectorAll<HTMLElement>(".site-nav, .site-nav-fade")];
+    const pageFade = document.querySelector<HTMLElement>(".site-nav-fade");
+    // The last thing in the block above the finale: the chat's card. It is still passing under the bar when the
+    // gradient arrives behind it.
+    const above = section.previousElementSibling?.lastElementChild?.lastElementChild ?? null;
+    // Where the bar's logo ends, to tell whether the card is under it.
+    let logoRight = 0;
+    let sheet: FinaleSheet | null = createFinaleSheet(canvas);
     let frame = 0;
     let wordSize = 0;
+    let wordKey = "";
+    // How far the halo reaches from an edge of the sheet.
+    let reach = 10;
+    let page: [number, number, number] = [0, 0, 0];
     let lastVeil = -1;
     let lastBar = "";
-    let lastGlow = -1;
-    const root = document.documentElement;
+    // The most drawn pixels to a CSS px. It comes down on a device that cannot keep up; see `pace`.
+    let finest = 3;
+    let lastFrame = 0;
+    let slow = 0;
+
+    /** The page colour as numbers. A canvas reads it, because the stylesheet may give it in any notation. */
+    const readPage = () => {
+      const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      if (!pen) return;
+      pen.fillStyle = getComputedStyle(root).getPropertyValue("--background").trim() || "#000";
+      pen.fillRect(0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0] = pen.getImageData(0, 0, 1, 1).data;
+      page = [r / 255, g / 255, b / 255];
+    };
+
+    /** How many times its resting height the word starts at: its capitals are about one and a half windows tall. */
+    const tallest = (vh: number): number => (1.48 * vh) / (0.583 * wordSize);
 
     /**
      * Sizes and places the word so its ink, not its text box, spans the window with an equal gap on each side.
      * The box is wider than the ink on the left (the G's side bearing) and narrower on the right (the tracking
      * pulls the box in past the last letter), so centring the box leaves the word visibly off to the right.
+     *
+     * The word in the page is never shown. It is there to be measured, and the sheet gets a drawing of it.
      */
-    const fit = () => {
+    const fit = (redraw = false) => {
       const width = root.clientWidth;
       const gutter = Math.min(24, Math.max(12, width * 0.015));
       const style = getComputedStyle(word);
@@ -120,13 +132,18 @@ export function HomeFinale() {
       const tracking = (parseFloat(style.letterSpacing) || 0) / current;
       let leftBearing = 0;
       let rightBearing = 0;
+      let ascent = 0.8;
+      let descent = 0.02;
       const ruler = document.createElement("canvas").getContext("2d");
       if (ruler && text) {
         ruler.font = `${style.fontWeight} 100px ${style.fontFamily}`;
         const first = ruler.measureText(text[0] as string);
         const last = ruler.measureText(text[text.length - 1] as string);
+        const whole = ruler.measureText(text);
         leftBearing = -first.actualBoundingBoxLeft / 100;
         rightBearing = (last.width - last.actualBoundingBoxRight) / 100;
+        ascent = whole.actualBoundingBoxAscent / 100;
+        descent = whole.actualBoundingBoxDescent / 100;
       }
       const inkLeft = leftBearing;
       const inkRight = box - tracking - rightBearing;
@@ -135,27 +152,73 @@ export function HomeFinale() {
       section.style.setProperty("--finale-word", `${wordSize}px`);
       label.style.transform = `translateX(${(box / 2 - (inkLeft + inkRight) / 2).toFixed(4)}em)`;
 
-      // How far the halo reaches. Capped so it stays inside the margin the sheet keeps beyond the window. The
-      // rim is a much narrower band.
-      // The opening shape is drawn small and stretched over the sheet. Its edge is soft either way, and a
-      // drawing this size costs nothing to redo every frame.
-      curtain.width = CURTAIN_WIDTH;
-      curtain.height = Math.round((CURTAIN_WIDTH * (window.innerHeight + 2 * MARGIN)) / (width + 2 * MARGIN));
+      logoRight = document.querySelector(".site-nav a")?.getBoundingClientRect().right ?? 0;
+      // The cap's gradient has to be the stage's gradient exactly, so it is given the stage's height.
+      cap.style.setProperty("--finale-tall", `${stage.clientHeight}px`);
+      // The rim is a much narrower band than the halo.
+      reach = Math.min(28, Math.max(10, width * 0.014));
+      if (!sheet) return;
+      const resized = sheet.resize(width, canvas.clientHeight, reach, finest);
+      const key = `${width}|${wordSize}|${style.fontWeight}|${style.fontFamily}`;
+      if (!redraw && !resized && key === wordKey) return;
+      wordKey = key;
 
-      const reach = Math.min(28, Math.max(10, width * 0.014));
-      spread.setAttribute("stdDeviation", reach.toFixed(1));
-      nearBlur.setAttribute("stdDeviation", (reach * 0.4).toFixed(1));
+      // Where each letter and the baseline fell in the page. The drawing puts them in the same places.
+      const letters = label.firstChild;
+      const probe = label.lastElementChild;
+      if (!letters || !probe) return;
+      const range = document.createRange();
+      const lefts = [...text].map((_, i) => {
+        range.setStart(letters, i);
+        range.setEnd(letters, i + 1);
+        return range.getBoundingClientRect().left;
+      });
+      const baseline = probe.getBoundingClientRect().bottom - stage.getBoundingClientRect().bottom;
+
+      // The drawing covers the ink and a few px around it. Up and down it has several rows to each row of the
+      // screen, because the word is shown many times taller than this and its tops have to stay sharp.
+      const above = ascent * wordSize - baseline + 4;
+      const height = above + baseline + descent * wordSize + 4;
+      const rows = Math.min(4, Math.max(1, Math.ceil(tallest(window.innerHeight) / 2)));
+      const drawing = document.createElement("canvas");
+      drawing.width = Math.min(sheet.limit, Math.round(width * sheet.ratio));
+      drawing.height = Math.min(sheet.limit, Math.round(height * sheet.ratio * rows));
+      const pen = drawing.getContext("2d");
+      if (!pen) return;
+      pen.fillStyle = "#000";
+      pen.fillRect(0, 0, drawing.width, drawing.height);
+      pen.setTransform(drawing.width / width, 0, 0, drawing.height / height, 0, 0);
+      pen.fillStyle = "#fff";
+      pen.font = `${style.fontWeight} ${wordSize}px ${style.fontFamily}`;
+      pen.textBaseline = "alphabetic";
+      [...text].forEach((letter, i) => pen.fillText(letter, lefts[i] ?? 0, above + baseline));
+      sheet.setWord({ source: drawing, left: 0, width, above, height });
     };
 
-    const update = () => {
+    /**
+     * Watches how long frames take while the finale is being scrolled. After a run of slow ones the sheet is
+     * drawn with fewer pixels, which costs a little sharpness and keeps the motion smooth.
+     */
+    const pace = (now: number) => {
+      const took = now - lastFrame;
+      lastFrame = now;
+      // A longer gap is a pause in the scrolling, not a slow frame.
+      if (took > 100) return;
+      slow = took > 24 ? slow + 1 : Math.max(0, slow - 1);
+      if (slow < 12 || !sheet || sheet.ratio <= 1) return;
+      slow = 0;
+      finest = Math.max(1, sheet.ratio * 0.75);
+      fit();
+    };
+
+    const update = (now: number) => {
       frame = 0;
       const vh = window.innerHeight;
-      const vw = document.documentElement.clientWidth;
+      const vw = root.clientWidth;
       const rect = section.getBoundingClientRect();
       const near = rect.top < vh;
-      // Everything inside the stage shows with "inherit", never "visible": a visible child of a hidden parent
-      // still paints, and a disc left painting behind the page shifts its colour.
-      stage.style.visibility = near ? "visible" : "hidden";
+      // A hidden stage is not drawn at all, so the rest of the page scrolls without it.
+      stage.style.visibility = cap.style.visibility = near ? "visible" : "hidden";
       if (!near) {
         if (lastBar) clearBar();
         lastBar = "";
@@ -164,6 +227,7 @@ export function HomeFinale() {
 
       // open: 0 as the section reaches the bottom edge, 1 once it fills the window.
       // close: 0 until the last stretch of the page, 1 at the very bottom.
+      pace(now);
       const open = clamp01((vh - rect.top) / vh);
       const close = clamp01(1 - (rect.bottom - vh) / (CLOSE_SPAN * vh));
       let veil: number;
@@ -171,16 +235,24 @@ export function HomeFinale() {
       let glow = 0;
       // How far the opening has come: below 0 nothing shows yet, 1 is the whole window.
       let rise = 1;
+      let scene: SheetScene;
+      // The bar's two fades: how much of the page's is switched off, how much of the gradient's shows, and the
+      // part of the bar's width each is kept to.
+      let fadeOff = 0;
+      let fadeMask = "";
+      let capShown = 0;
+      let capMask = "";
 
-      if (still.matches) {
+      if (still.matches || !sheet) {
         // Nothing slides, stretches or blurs: the gradient fades in, then cross-fades to the finished word.
+        // Without a sheet there is no word to end on, and the gradient fades out again instead.
         veil = close;
-        stage.style.opacity = String(clamp01((open - 0.4) / 0.6));
-        curtain.style.visibility = "hidden";
-        word.style.visibility = close > 0 ? "inherit" : "hidden";
-        word.style.transform = smear.style.filter = "none";
-        goo.style.removeProperty("--goo");
-        flood.style.opacity = String(1 - close);
+        const shown = clamp01((open - 0.4) / 0.6);
+        stage.style.opacity = String(shown * (sheet ? 1 : 1 - close));
+        scene = { kind: "fade", amount: close };
+        // The bar's fade changes over from the page's to the gradient's as the gradient does behind it.
+        capShown = shown * (1 - close);
+        fadeOff = capShown;
       } else {
         // By a quarter of the way in, more of the window is page than gradient.
         veil = clamp01((close - 0.2) / 0.14);
@@ -192,63 +264,67 @@ export function HomeFinale() {
         // first as a low hill on the bottom edge, then a peak that reaches the top, then a column, and last
         // everything but the top corners. Every part of the edge only ever moves up.
         rise = -0.1 + 1.1 * clamp01((open - OPEN_FROM) / OPEN_SPAN);
-        pen.clearRect(0, 0, curtain.width, curtain.height);
-        if (rise < 1) {
+
+        if (close > 0) {
+          // The smeared word takes over from the open window, and at that moment it covers the window too, so
+          // nothing jumps.
+          const stretch = 1 + Math.max(0, tallest(vh) - 1) * (1 - close) ** 1.88;
+          const soft = 1 - clamp01(close / SHARP_AT);
+          // The blur goes on after the stretch, so it is as wide as it is tall.
+          const blur = Math.min(60, vw * 0.033) * soft ** 3;
+          // The cut-off as a share of full brightness. Brightness scales the smear so the cut-off lands on mid
+          // grey, and contrast then pulls the two sides apart; a low contrast keeps the edges soft.
+          const cut = Math.max(0.012, 0.5 * clamp01(close / CUT_BY) ** 1.15);
+          scene = { kind: "close", stretch, blur, gain: soft > 0 ? 0.5 / cut : 1, contrast: 1 + 0.5 * Math.sqrt(soft) };
+          // The page colour comes back from the top first, so the gradient's fade goes at once. The page's own
+          // returns with the veil.
+          capShown = 1 - clamp01(close / 0.02);
+          fadeOff = 1 - veil;
+        } else if (rise < 1) {
           const level = 1.25 * (1 - rise);
           const height = 0.25 + 4.4 * rise * rise;
           // The bell's width is a share of the window's width, so on a tall window it is widened, or it would
           // be a spike.
           const width = (0.11 + 0.05 * rise) * Math.sqrt(Math.max(1, (vh / vw) * (16 / 9)));
-          // The curve is worked out in window coordinates, 0 to 1 each way, then placed on the canvas, which
-          // covers the sheet's margin as well.
-          const sx = curtain.width / (vw + 2 * MARGIN);
-          const sy = curtain.height / (vh + 2 * MARGIN);
-          pen.beginPath();
-          pen.moveTo(0, 0);
-          for (let i = 0; i <= EDGE_STEPS; i++) {
-            const x = -0.2 + (1.4 * i) / EDGE_STEPS;
-            const y = level - height * Math.exp(-((x - 0.5) ** 2) / (2 * width * width));
-            pen.lineTo((MARGIN + x * vw) * sx, (MARGIN + y * vh) * sy);
+          scene = { kind: "open", level, height, width };
+
+          // Behind the bar the gradient is a column in the middle with page on both sides. Each fade is kept to
+          // its own part and thins out towards the column's edge, so neither is laid over the edge or its glow.
+          // Half the column's width at a height: nothing until the bell reaches it, everything once the level
+          // line has passed it.
+          const half = (y: number): number => {
+            const below = level - y / vh;
+            if (below <= 0) return Infinity;
+            return below >= height ? 0 : width * Math.sqrt(2 * Math.log(height / below)) * vw;
+          };
+          const mid = vw / 2;
+          const thin = 48;
+          // The gradient's fade stays inside the column where it is narrowest, at the top edge, and waits until
+          // the column is most of the window wide.
+          const inner = half(0) - reach;
+          if (inner > mid + thin) {
+            capShown = 1;
+          } else if (inner > 0) {
+            capShown = clamp01((inner / mid - 0.5) / 0.4);
+            const ramp = Math.min(thin, inner);
+            capMask = `linear-gradient(to right, transparent ${Math.round(mid - inner)}px, #000 ${Math.round(mid - inner + ramp)}px, #000 ${Math.round(mid + inner - ramp)}px, transparent ${Math.round(mid + inner)}px)`;
           }
-          pen.lineTo(curtain.width, 0);
-          pen.closePath();
-          pen.fill();
-          curtain.style.visibility = "inherit";
+          // The page's fade stays outside the column where it is widest, at the fade's lower edge, and clear of
+          // the halo.
+          const outer = half(FADE_HEIGHT);
+          if (outer + 2.5 * reach > mid) {
+            fadeOff = 1;
+          } else if (outer > 0) {
+            const gap = outer + 2.5 * reach;
+            fadeMask = `linear-gradient(to right, #000 ${Math.round(mid - gap - thin)}px, transparent ${Math.round(mid - gap)}px, transparent ${Math.round(mid + gap)}px, #000 ${Math.round(mid + gap + thin)}px)`;
+          }
         } else {
-          curtain.style.visibility = "hidden";
-        }
-
-        // Until the close starts the flood shows the whole gradient. The smeared word then takes over from it,
-        // and at that moment it covers the window too, so nothing jumps.
-        flood.style.opacity = close > 0 ? "0" : "1";
-        if (close > 0) {
-          // The capitals start about one and a half windows tall, so their tops come into view early on.
-          const tallest = (1.48 * vh) / (0.583 * wordSize);
-          const stretch = 1 + Math.max(0, tallest - 1) * (1 - close) ** 1.88;
-          const soft = 1 - clamp01(close / SHARP_AT);
-          const blur = Math.min(60, vw * 0.033) * soft ** 3;
-          // The cut-off as a share of full brightness. Brightness scales the smear so the cut-off lands on mid
-          // grey, and contrast then pulls the two sides apart; a low contrast keeps the edges soft.
-          const cut = Math.max(0.012, 0.5 * clamp01(close / CUT_BY) ** 1.15);
-          const contrast = 1 + 0.5 * Math.sqrt(soft);
-          word.style.visibility = "inherit";
-          word.style.transform = stretch > 1.001 ? `scaleY(${stretch})` : "none";
-          // The blur goes on after the stretch, so it is as wide as it is tall.
-          smear.style.filter = blur > 0.1 ? `blur(${blur}px)` : "none";
-          if (soft > 0) goo.style.setProperty("--goo", `brightness(${0.5 / cut}) contrast(${contrast})`);
-          else goo.style.removeProperty("--goo");
-        } else {
-          word.style.visibility = "hidden";
+          scene = { kind: "clear" };
+          capShown = 1;
+          fadeOff = 1;
         }
       }
-
-      if (glow !== lastGlow) {
-        lastGlow = glow;
-        const h = (HALO * glow).toFixed(3);
-        const r = (2 * RIM * glow).toFixed(3);
-        halo.setAttribute("values", `${h} 0 0 0 0  0 ${h} 0 0 0  0 0 ${h} 0 0  0 0 0 1 0`);
-        rim.setAttribute("values", `0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -${r} 0 0 0 ${r}`);
-      }
+      sheet?.draw({ windowHeight: vh, page, halo: HALO * glow, rim: 2 * RIM * glow, scene });
 
       // The section's text is dark while the gradient is behind it and takes the page's text colour as the veil
       // returns.
@@ -257,28 +333,61 @@ export function HomeFinale() {
         section.style.setProperty("--finale-veil", veil.toFixed(3));
       }
 
+      // The card above is dark like the page, not light like the gradient. While it is under the bar it keeps
+      // the page's fade, over itself and no further, and the gradient's fade waits until it has gone: laid over
+      // the card it shows as a patch of colour.
+      const over = above?.getBoundingClientRect();
+      const bottom = over ? over.bottom : -1e4;
+      capShown *= clamp01(-bottom / 32);
+      if (over && bottom > 0 && (fadeOff > 0 || fadeMask)) {
+        const rest =
+          fadeMask || (fadeOff < 1 ? `linear-gradient(rgb(0 0 0 / ${(1 - fadeOff).toFixed(2)}), rgb(0 0 0 / ${(1 - fadeOff).toFixed(2)}))` : "");
+        const part = `linear-gradient(#000 ${Math.round(bottom - 8)}px, transparent ${Math.round(bottom)}px) ${Math.round(over.left)}px 0 / ${Math.round(over.width)}px 100% no-repeat`;
+        fadeMask = rest ? `${rest}, ${part}` : part;
+        fadeOff = 0;
+      }
+      // The bar's text over the card stays in the page's colours for the same reason.
+      const under = over ? clamp01((bottom - 16) / 24) : 0;
+      const underLinks = over && over.left < vw / 2 && over.right > vw / 2 ? under : 0;
+      const underLogo = over && over.left < logoRight ? under : 0;
+
       // The site bar does the same, in three parts, because the gradient reaches the middle of the bar long
       // before its corners: the bar's fade lifts just before the peak arrives, then the links go dark, and
       // last the logo.
       const lit = 1 - veil;
       const bar = [
-        still.matches ? clamp01((open - 0.4) / 0.2) : clamp01((rise - 0.2) / 0.12),
-        still.matches ? clamp01((open - 0.6) / 0.2) : clamp01((rise - 0.36) / 0.06),
-        still.matches ? clamp01((open - 0.6) / 0.2) : clamp01((rise - 0.9) / 0.07),
-      ]
-        .map((v) => (v * lit).toFixed(3))
-        .join(" ");
+        fadeOff.toFixed(3),
+        ((still.matches ? clamp01((open - 0.6) / 0.2) : clamp01((rise - 0.36) / 0.06)) * lit * (1 - underLinks)).toFixed(3),
+        ((still.matches ? clamp01((open - 0.6) / 0.2) : clamp01((rise - 0.9) / 0.07)) * lit * (1 - underLogo)).toFixed(3),
+        capShown.toFixed(3),
+        fadeMask,
+        capMask,
+      ].join("|");
       if (bar !== lastBar) {
         lastBar = bar;
-        const [fade, links, logo] = bar.split(" ") as [string, string, string];
-        root.style.setProperty("--bar-fade-off", fade);
-        root.style.setProperty("--bar-links-dark", links);
-        root.style.setProperty("--bar-logo-dark", logo);
+        const [fade, links, logo, shown] = bar.split("|") as [string, string, string, string];
+        for (const it of bars) {
+          it.style.setProperty("--bar-fade-off", fade);
+          it.style.setProperty("--bar-links-dark", links);
+          it.style.setProperty("--bar-logo-dark", logo);
+        }
+        cap.style.opacity = shown;
+        mask(cap, capMask);
+        if (pageFade) mask(pageFade, fadeMask);
       }
     };
 
+    /** Keeps an element to the parts a mask names. Both spellings are set, for browsers that know only the older one. */
+    const mask = (it: HTMLElement, layers: string) => {
+      it.style.setProperty("-webkit-mask", layers);
+      it.style.setProperty("mask", layers);
+    };
+
     const clearBar = () => {
-      for (const name of ["--bar-fade-off", "--bar-links-dark", "--bar-logo-dark"]) root.style.removeProperty(name);
+      for (const it of bars) {
+        for (const name of ["--bar-fade-off", "--bar-links-dark", "--bar-logo-dark"]) it.style.removeProperty(name);
+      }
+      if (pageFade) mask(pageFade, "");
     };
 
     const schedule = () => {
@@ -288,17 +397,51 @@ export function HomeFinale() {
       fit();
       schedule();
     };
+    const redraw = () => {
+      fit(true);
+      schedule();
+    };
+    const recolour = () => {
+      readPage();
+      schedule();
+    };
 
-    refit();
-    document.fonts.ready.then(refit);
+    // A phone may drop the canvas's drawing while the page is in the background. It is rebuilt when it returns.
+    const lost = (event: Event) => event.preventDefault();
+    const restored = () => {
+      sheet = createFinaleSheet(canvas);
+      redraw();
+    };
+
+    readPage();
+    fit();
+    // One frame of the busiest scene now, while the page is loading, so the graphics card has its programs ready
+    // and the first scrolled frame is not held up building them.
+    sheet?.draw({
+      windowHeight: window.innerHeight,
+      page,
+      halo: HALO,
+      rim: RIM,
+      scene: { kind: "close", stretch: 2, blur: 8, gain: 2, contrast: 1.5 },
+    });
+    schedule();
+    document.fonts.ready.then(redraw);
+    const theme = new MutationObserver(recolour);
+    theme.observe(root, { attributes: true, attributeFilter: ["class", "data-theme"] });
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", refit);
     still.addEventListener("change", schedule);
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", restored);
     return () => {
       cancelAnimationFrame(frame);
+      theme.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", refit);
       still.removeEventListener("change", schedule);
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restored);
+      sheet?.dispose();
       clearBar();
     };
   }, []);
@@ -308,51 +451,35 @@ export function HomeFinale() {
       <div ref={stageRef} aria-hidden="true" className="finale-stage pointer-events-none invisible fixed inset-0 z-0 overflow-hidden">
         <div className="absolute inset-0" style={graditar(SEED)} />
 
-        {/*
-          The mask becomes the sheet in three steps. The halo is a dimmed, widely blurred copy of the mask, kept
-          wherever it is brighter than the mask itself, so a faint ring of gradient reaches past every edge. The
-          sheet is the page colour, opaque where the result is black. The rim is a little white laid just inside
-          each edge, where the mask is white but a tighter blur of it is not yet.
-        */}
-        <svg aria-hidden="true" className="absolute size-0">
-          <filter id="finale-sheet" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-            <feGaussianBlur ref={spreadRef} in="SourceGraphic" stdDeviation="24" result="spread" />
-            <feColorMatrix ref={haloRef} in="spread" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="halo" />
-            <feBlend in="SourceGraphic" in2="halo" mode="lighten" result="shown" />
-            <feColorMatrix in="shown" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1 0 0 0 1" result="hidden" />
-            <feFlood style={{ floodColor: "var(--background)" }} result="page" />
-            <feComposite in="page" in2="hidden" operator="in" result="sheet" />
+        <canvas ref={canvasRef} className="finale-sheet absolute inset-x-0 top-0 w-full" />
 
-            <feGaussianBlur ref={nearRef} in="SourceGraphic" stdDeviation="9" result="near" />
-            <feColorMatrix ref={rimRef} in="near" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 0" result="nearEdge" />
-            <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="inside" />
-            <feComposite in="nearEdge" in2="inside" operator="in" result="rimShape" />
-            <feFlood floodColor="#fff" result="white" />
-            <feComposite in="white" in2="rimShape" operator="in" result="rim" />
-            <feComposite in="sheet" in2="rim" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" />
-          </filter>
-        </svg>
-
-        {/* The mask. It reaches past the window on every side so the glow has no false edge at the border. */}
-        <div className="finale-sheet">
-          <div ref={gooRef} className="finale-goo absolute inset-0 bg-black">
-            <div ref={smearRef} className="finale-window will-change-[filter]">
-              <div
-                ref={wordRef}
-                className="finale-word invisible absolute inset-x-0 flex justify-center leading-none font-semibold tracking-[-0.045em] whitespace-nowrap text-white will-change-transform"
-              >
-                <span>Graditar</span>
-              </div>
-            </div>
-          </div>
-          <div ref={floodRef} className="absolute inset-0 bg-white">
-            <canvas ref={curtainRef} className="finale-curtain absolute inset-0 size-full" />
-          </div>
+        {/* Never shown: the word as the page lays it out, measured for the sheet's drawing of it. */}
+        <div
+          ref={wordRef}
+          className="finale-word invisible absolute inset-x-0 flex justify-center leading-none font-semibold tracking-[-0.045em] whitespace-nowrap"
+        >
+          <span>
+            Graditar
+            <i className="inline-block" />
+          </span>
         </div>
       </div>
 
+      {/*
+        The site bar's fade while the gradient is behind it: a copy of the gradient, so what scrolls up under the
+        links fades into the gradient as it fades into the page colour everywhere else.
+      */}
+      <div
+        ref={capRef}
+        aria-hidden="true"
+        className="finale-cap pointer-events-none invisible fixed inset-x-0 top-0 z-[2] h-20 overflow-hidden opacity-0"
+      >
+        <div className="absolute inset-x-0 top-0" style={graditar(SEED)} />
+      </div>
+
       <div className="finale-ink relative z-[1]">
-        <div className="flex h-[130vh] items-end justify-center px-5 pb-[30vh]">
+        {/* Near enough to the chat above that the window is never gradient alone. */}
+        <div className="flex justify-center px-5 pt-[36vh] pb-[30vh]">
           <div className="flex max-w-2xl flex-col items-center gap-5 text-center">
             <h2 className="text-4xl leading-[1.05] font-medium tracking-tight text-balance sm:text-6xl">
               This whole screen is one avatar
