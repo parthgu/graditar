@@ -80,6 +80,11 @@ export function HomeFinale() {
     // The bar's numbers go on the bar itself. Set on the page's root they would restyle every element under it.
     const bars = [...document.querySelectorAll<HTMLElement>(".site-nav, .site-nav-fade")];
     const pageFade = document.querySelector<HTMLElement>(".site-nav-fade");
+    // The last thing in the block above the finale: the chat's card. It is still passing under the bar when the
+    // gradient arrives behind it.
+    const above = section.previousElementSibling?.lastElementChild?.lastElementChild ?? null;
+    // Where the bar's logo ends, to tell whether the card is under it.
+    let logoRight = 0;
     let sheet: FinaleSheet | null = createFinaleSheet(canvas);
     let frame = 0;
     let wordSize = 0;
@@ -147,6 +152,7 @@ export function HomeFinale() {
       section.style.setProperty("--finale-word", `${wordSize}px`);
       label.style.transform = `translateX(${(box / 2 - (inkLeft + inkRight) / 2).toFixed(4)}em)`;
 
+      logoRight = document.querySelector(".site-nav a")?.getBoundingClientRect().right ?? 0;
       // The cap's gradient has to be the stage's gradient exactly, so it is given the stage's height.
       cap.style.setProperty("--finale-tall", `${stage.clientHeight}px`);
       // The rim is a much narrower band than the halo.
@@ -293,9 +299,8 @@ export function HomeFinale() {
           };
           const mid = vw / 2;
           const thin = 48;
-          // The gradient's fade stays inside the column where it is narrowest, at the top edge. It waits until
-          // the column is most of the window wide: over a narrow one it would show as a light patch on whatever
-          // is passing under the bar.
+          // The gradient's fade stays inside the column where it is narrowest, at the top edge, and waits until
+          // the column is most of the window wide.
           const inner = half(0) - reach;
           if (inner > mid + thin) {
             capShown = 1;
@@ -328,14 +333,32 @@ export function HomeFinale() {
         section.style.setProperty("--finale-veil", veil.toFixed(3));
       }
 
+      // The card above is dark like the page, not light like the gradient. While it is under the bar it keeps
+      // the page's fade, over itself and no further, and the gradient's fade waits until it has gone: laid over
+      // the card it shows as a patch of colour.
+      const over = above?.getBoundingClientRect();
+      const bottom = over ? over.bottom : -1e4;
+      capShown *= clamp01(-bottom / 32);
+      if (over && bottom > 0 && (fadeOff > 0 || fadeMask)) {
+        const rest =
+          fadeMask || (fadeOff < 1 ? `linear-gradient(rgb(0 0 0 / ${(1 - fadeOff).toFixed(2)}), rgb(0 0 0 / ${(1 - fadeOff).toFixed(2)}))` : "");
+        const part = `linear-gradient(#000 ${Math.round(bottom - 8)}px, transparent ${Math.round(bottom)}px) ${Math.round(over.left)}px 0 / ${Math.round(over.width)}px 100% no-repeat`;
+        fadeMask = rest ? `${rest}, ${part}` : part;
+        fadeOff = 0;
+      }
+      // The bar's text over the card stays in the page's colours for the same reason.
+      const under = over ? clamp01((bottom - 16) / 24) : 0;
+      const underLinks = over && over.left < vw / 2 && over.right > vw / 2 ? under : 0;
+      const underLogo = over && over.left < logoRight ? under : 0;
+
       // The site bar does the same, in three parts, because the gradient reaches the middle of the bar long
       // before its corners: the bar's fade lifts just before the peak arrives, then the links go dark, and
       // last the logo.
       const lit = 1 - veil;
       const bar = [
         fadeOff.toFixed(3),
-        ((still.matches ? clamp01((open - 0.6) / 0.2) : clamp01((rise - 0.36) / 0.06)) * lit).toFixed(3),
-        ((still.matches ? clamp01((open - 0.6) / 0.2) : clamp01((rise - 0.9) / 0.07)) * lit).toFixed(3),
+        ((still.matches ? clamp01((open - 0.6) / 0.2) : clamp01((rise - 0.36) / 0.06)) * lit * (1 - underLinks)).toFixed(3),
+        ((still.matches ? clamp01((open - 0.6) / 0.2) : clamp01((rise - 0.9) / 0.07)) * lit * (1 - underLogo)).toFixed(3),
         capShown.toFixed(3),
         fadeMask,
         capMask,
@@ -354,10 +377,10 @@ export function HomeFinale() {
       }
     };
 
-    /** Keeps an element to part of its width. Both spellings are set, for browsers that know only the older one. */
-    const mask = (it: HTMLElement, image: string) => {
-      it.style.setProperty("-webkit-mask-image", image);
-      it.style.setProperty("mask-image", image);
+    /** Keeps an element to the parts a mask names. Both spellings are set, for browsers that know only the older one. */
+    const mask = (it: HTMLElement, layers: string) => {
+      it.style.setProperty("-webkit-mask", layers);
+      it.style.setProperty("mask", layers);
     };
 
     const clearBar = () => {
