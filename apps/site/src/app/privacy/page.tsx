@@ -58,15 +58,21 @@ export default function Privacy() {
 
           <Section title="What the site sends">
             <P>
-              The site&apos;s code has no analytics, no tracking scripts and no embeds from other sites. The pages,
-              scripts and fonts all come from the site itself, so opening a page makes no request to anyone else. The
-              code is in the{" "}
-              <External href="https://github.com/parthgu/graditar/tree/main/apps/site">public repository</External> if
-              you want to check.
+              Vercel hosts this site. When you open a page, Vercel receives the usual details of the request,
+              including your IP address and browser.
             </P>
             <P>
-              As with any website, the hosting provider receives the usual details of each request, such as your IP
-              address and browser, in order to serve the page.
+              On graditar.dev, we use{" "}
+              <External href="https://vercel.com/docs/analytics/privacy-policy">Vercel Web Analytics</External> to
+              count visits and see which pages people read and which sites send them here. The reports also show
+              approximate location, browser and device type. Vercel uses a temporary identifier to count visitors
+              and discards it after 24 hours.
+            </P>
+            <P>
+              We remove query strings and fragments from the page address before sending a page view. For example,{" "}
+              <C>/editor?seed=ada</C> counts as <C>/editor</C>. We don&apos;t track what you type, copy or download.
+              You can check the{" "}
+              <External href="https://github.com/parthgu/graditar/tree/main/apps/site">site code on GitHub</External>.
             </P>
           </Section>
 
