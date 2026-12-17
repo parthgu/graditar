@@ -8,9 +8,12 @@ export const metadata: Metadata = {
   description: "Covers, icons, banners, text, labels and page backdrops, each drawn by Graditar from a seed.",
 };
 
-/** The code under each example. The two narrow panels, icons and art, fit about 32 characters a line. */
+/** Keep lines near 32 characters so the code fits beside the copy button in narrow panels. */
 const CODE: Record<ExampleKey, string> = {
-  covers: `<div className="cover" style={graditar(project.id)} />`,
+  covers: `<div
+  className="cover"
+  style={graditar(project.id)}
+/>`,
   icons: `<span style={graditar(team.id)}>
   {team.name[0]}
 </span>`,
@@ -20,14 +23,29 @@ const CODE: Record<ExampleKey, string> = {
 />`,
   profile: `const look = graditar(user.id);
 
-<div className="banner" style={look} />
-<span className="avatar" style={look} />`,
-  text: `<h1 style={{ ...graditar(team.id), backgroundClip: "text", color: "transparent" }}>
+<div className="banner"
+  style={look} />
+<span className="avatar"
+  style={look} />`,
+  text: `<h1 style={{
+  ...graditar(team.id, {
+    highlight: 0,
+  }),
+  backgroundClip: "text",
+  color: "transparent",
+}}>
   {team.name}
 </h1>`,
-  labels: `<i className="dot" style={graditar(event.calendar)} />`,
-  card: `<div className="pass" style={graditar(member.id)} />`,
-  backdrop: `document.body.style.background = graditarCss(workspace.id);`,
+  labels: `<i
+  className="dot"
+  style={graditar(event.calendar)}
+/>`,
+  card: `<div
+  className="pass"
+  style={graditar(member.id)}
+/>`,
+  backdrop: `document.body.style.background =
+  graditarCss(workspace.id);`,
 };
 
 export default function ExamplesPage() {

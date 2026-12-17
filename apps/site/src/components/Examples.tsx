@@ -98,11 +98,12 @@ export function Examples({ code }: { code: Record<ExampleKey, ReactNode> }) {
           </button>
         </header>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 [&_pre]:whitespace-pre-wrap [&_pre]:wrap-anywhere">
           <Panel
             title="Project covers"
             text="A project has no picture until someone uploads one. Its id can draw the cover today."
             code={code.covers}
+            stageClassName="p-6 max-[360px]:px-4"
             className="sm:col-span-2 lg:col-span-4"
           >
             <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3">
