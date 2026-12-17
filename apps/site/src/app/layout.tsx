@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
 import type { ReactNode } from "react";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { SiteNav } from "@/components/SiteNav";
 import "./globals.css";
 
@@ -12,6 +13,8 @@ const THEME_SCRIPT = `try{if(localStorage.getItem("theme")==="light"){var d=docu
 export const metadata: Metadata = {
   title: "Graditar",
   description: "Deterministic gradient avatars as plain CSS or SVG. One function, on any element.",
+  // Keep editor seeds out of the Referer header, including on same-origin analytics requests.
+  referrer: "strict-origin",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -24,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="bg-background text-foreground min-h-screen font-sans antialiased">
         <SiteNav />
         {children}
+        <SiteAnalytics />
       </body>
     </html>
   );
