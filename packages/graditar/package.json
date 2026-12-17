@@ -1,6 +1,6 @@
 {
   "name": "graditar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Deterministic gradient avatars as plain CSS or SVG. One function, on any element.",
   "keywords": ["avatar", "gradient", "deterministic", "placeholder", "fallback", "css", "svg", "identicon"],
   "license": "MIT",
