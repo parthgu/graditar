@@ -23,7 +23,7 @@ export function HomeHero() {
       <div className="flex flex-col items-center gap-8 text-center lg:items-start lg:text-left">
         <div className="flex flex-col items-center gap-5 lg:items-start">
           <h1 className="text-5xl leading-[1.05] font-medium tracking-tight text-balance sm:text-6xl">
-            Beautiful deterministic avatar fallbacks
+            Beautiful deterministic gradient avatars
           </h1>
           <p className="text-muted max-w-sm">
             The same seed always gives the same gradient. Plain CSS or SVG, no dependencies, about 2 KB.

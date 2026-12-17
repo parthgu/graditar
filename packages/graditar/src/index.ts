@@ -306,8 +306,8 @@ function layers(m: GraditarSpec): string {
 }
 
 /**
- * A style object for any element, typically an avatar's fallback slot:
- * `<AvatarFallback style={graditar(user.id)} />`
+ * A style object for any element, such as an avatar:
+ * `<span className="avatar" style={graditar(user.id)} />`
  */
 export function graditar(seed: Seed, options?: GraditarOptions): GraditarStyle {
   const m = graditarSpec(seed, options);

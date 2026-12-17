@@ -11,7 +11,7 @@ const THEME_SCRIPT = `try{if(localStorage.getItem("theme")==="light"){var d=docu
 
 export const metadata: Metadata = {
   title: "Graditar",
-  description: "Deterministic gradient avatars as plain CSS or SVG. Drops into any avatar fallback slot.",
+  description: "Deterministic gradient avatars as plain CSS or SVG. One function, on any element.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
