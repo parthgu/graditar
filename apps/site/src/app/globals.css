@@ -201,6 +201,17 @@ html.dark .theme-segment [data-option="dark"] {
   font-size: var(--finale-word);
 }
 
+/*
+ * The site bar's fade over the gradient. Inside is the stage's gradient at the stage's size, so it lines up with
+ * the one behind, fading out downwards over the height of the bar's own fade. It stays solid a little way down
+ * first: the bar's text is dark here, and what passes under it can be dark too.
+ */
+.finale-cap > div {
+  height: var(--finale-tall, 100vh);
+  -webkit-mask-image: linear-gradient(#000 1.25rem, transparent 5rem);
+  mask-image: linear-gradient(#000 1.25rem, transparent 5rem);
+}
+
 .finale-reserve {
   height: calc(var(--finale-word) * 0.72);
 }
