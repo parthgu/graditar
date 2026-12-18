@@ -1,6 +1,6 @@
 "use client";
 
-import { graditar, graditarDataUri } from "graditar";
+import { graditar, graditarCss, graditarDataUri } from "graditar";
 import Link from "next/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { CheckIcon, ShuffleIcon } from "./icons";
@@ -10,8 +10,13 @@ export type ExampleKey = "covers" | "icons" | "art" | "profile" | "text" | "labe
 
 /** A mock's own surface: one step back from the panel it sits on. */
 const CARD = "bg-background border-border rounded-xl border";
-/** Text on a gradient. The gradients are light in both themes, so the ink is always dark. */
-const INK = "text-[#111]";
+// Shade the centre behind the initial, keeping the gradient bright at the edges.
+function initialStyle(seed: string) {
+  return { background: `radial-gradient(#0f172a80 10%, #0f172a14 75%), ${graditarCss(seed)}` };
+}
+
+// Shade the two rows of text while leaving the centre of the pass bright.
+const PASS_SHADE = "linear-gradient(#0f172a91, #0f172a75 18%, #0f172a24 38%, #0f172a12 48%, #0f172a24 56%, #0f172a85 79%, #0f172a9e)";
 
 const PROJECTS = [
   { name: "Atlas", meta: "14 files", people: ["mira", "hugo", "theo"] },
@@ -141,8 +146,8 @@ export function Examples({ code }: { code: Record<ExampleKey, ReactNode> }) {
               {WORKSPACES.map(({ name, members }, i) => (
                 <div key={name} className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 ${i === 0 ? "bg-surface" : ""}`}>
                   <span
-                    className={`${INK} flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-medium`}
-                    style={graditar(seed(name))}
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-white"
+                    style={initialStyle(seed(name))}
                   >
                     {name[0]}
                   </span>
@@ -280,16 +285,18 @@ export function Examples({ code }: { code: Record<ExampleKey, ReactNode> }) {
             className="lg:col-span-3"
           >
             <div
-              className={`${INK} flex aspect-[1.586] w-full max-w-80 flex-col justify-between rounded-2xl p-5 shadow-lg shadow-black/20`}
-              style={graditar(seed("member 0042"))}
+              className="flex aspect-[1.586] w-full max-w-80 flex-col justify-between rounded-2xl p-5 text-white shadow-lg shadow-black/20"
+              style={{
+                background: `${PASS_SHADE}, ${graditarCss(seed("member 0042"))}`,
+              }}
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium">Tide Pool Club</span>
-                <span className="font-mono text-[10px] opacity-70">member</span>
+                <span className="font-mono text-[10px] opacity-95">member</span>
               </div>
               <div className="flex flex-col">
                 <span className="text-[15px] font-medium">Kofi Mensah</span>
-                <span className="font-mono text-[11px] opacity-70">No. 0042 · since 2024</span>
+                <span className="font-mono text-[11px] opacity-95">No. 0042 · since 2024</span>
               </div>
             </div>
           </Panel>
@@ -304,8 +311,8 @@ export function Examples({ code }: { code: Record<ExampleKey, ReactNode> }) {
           >
             <div className="bg-background flex w-full max-w-xs flex-col items-center gap-5 rounded-2xl p-6 text-center shadow-xl shadow-black/15">
               <span
-                className={`${INK} flex size-12 items-center justify-center rounded-xl text-lg font-medium`}
-                style={graditar(seed("Harbor"))}
+                className="flex size-12 items-center justify-center rounded-xl text-lg font-semibold text-white"
+                style={initialStyle(seed("Harbor"))}
               >
                 H
               </span>
