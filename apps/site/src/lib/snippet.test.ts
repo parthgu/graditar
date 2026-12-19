@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { graditar, graditarCss } from "graditar";
-import { formatPins, LIBRARIES, roundPin, snippet } from "./snippet";
+import { formatPins, FRAMEWORK_LIBRARIES, LIBRARIES, roundPin, snippet } from "./snippet";
 
 describe("formatPins", () => {
   it("is empty when nothing is pinned", () => {
@@ -48,7 +48,28 @@ describe("snippet", () => {
     }
   });
 
-  it("only names a UI library in the React format", () => {
+  it.each([
+    ["react-native", "paper", "Avatar.Text"],
+    ["react-native", "nativebase", "native-base"],
+    ["vue", "shadcn-vue", "AvatarFallback"],
+    ["vue", "nuxt", "UAvatar"],
+    ["vue", "primevue", "primevue/avatar"],
+    ["svelte", "shadcn-svelte", "Avatar.Root"],
+    ["svelte", "skeleton", "@skeletonlabs/skeleton-svelte"],
+    ["solid", "kobalte", "Image.Fallback"],
+    ["solid", "hope", "@hope-ui/solid"],
+    ["astro", "daisy", "avatar-placeholder"],
+    ["astro", "flowbite", "overflow-hidden rounded-full"],
+  ] as const)("generates %s code for %s with the current seed and pins", (framework, library, marker) => {
+    expect(FRAMEWORK_LIBRARIES[framework]).toContain(library);
+    const code = snippet("grace", { tone: 0.25 }, framework, library);
+    expect(code).toContain(marker);
+    expect(code).toContain("grace");
+    expect(code).toContain("{ tone: 0.25 }");
+    expect(snippet("grace", {}, framework, "none")).not.toContain(marker);
+  });
+
+  it("ignores libraries from another framework", () => {
     expect(snippet("ada", {}, "vue", "mui")).toBe(snippet("ada", {}, "vue"));
   });
 

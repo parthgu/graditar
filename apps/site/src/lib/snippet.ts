@@ -21,7 +21,16 @@ export const FORMAT_LABELS: Record<Format, string> = {
 
 /** React UI libraries, each with its own way of filling an avatar's fallback. */
 export const LIBRARIES = ["shadcn", "heroui", "mui", "chakra", "mantine", "antd", "radix", "base", "none"] as const;
-export type Library = (typeof LIBRARIES)[number];
+export const FRAMEWORK_LIBRARIES = {
+  react: LIBRARIES,
+  "react-native": ["paper", "nativebase", "none"],
+  vue: ["shadcn-vue", "nuxt", "primevue", "none"],
+  svelte: ["shadcn-svelte", "skeleton", "none"],
+  solid: ["kobalte", "hope", "none"],
+  astro: ["daisy", "flowbite", "none"],
+} as const satisfies Record<Framework, readonly string[]>;
+
+export type Library = (typeof FRAMEWORK_LIBRARIES)[Framework][number];
 
 export const LIBRARY_LABELS: Record<Library, string> = {
   shadcn: "shadcn/ui",
@@ -32,6 +41,17 @@ export const LIBRARY_LABELS: Record<Library, string> = {
   antd: "Ant Design",
   radix: "Radix UI",
   base: "Base UI",
+  paper: "React Native Paper",
+  nativebase: "NativeBase",
+  "shadcn-vue": "shadcn-vue",
+  nuxt: "Nuxt UI",
+  primevue: "PrimeVue",
+  "shadcn-svelte": "shadcn-svelte",
+  skeleton: "Skeleton",
+  kobalte: "Kobalte",
+  hope: "Hope UI",
+  daisy: "daisyUI",
+  flowbite: "Flowbite",
   none: "No library",
 };
 
@@ -92,7 +112,7 @@ function reactSnippet(call: string, library: Library): string {
         ];
       case "antd":
         return [`import { Avatar } from "antd";`, ``, `<Avatar src={user.image} style={${call}} />`];
-      case "none":
+      default:
         return [
           ``,
           `<span`,
@@ -112,47 +132,78 @@ export function snippet(seed: string, pins: Pins, format: Format, library: Libra
   switch (format) {
     case "react":
       return reactSnippet(`graditar(${args})`, library);
-    case "react-native":
-      // React Native reads the same radial-gradient syntax in backgroundImage.
+    case "react-native": {
+      const imports = `import { graditar } from "graditar";`;
+      if (library === "paper") {
+        return [
+          imports,
+          `import { Avatar } from "react-native-paper";`,
+          ``,
+          `<Avatar.Text size={40} label="" style={graditar(${args})} />`,
+        ].join("\n");
+      }
+      const [tag, source] = library === "nativebase" ? ["Box", "native-base"] : ["View", "react-native"];
       return [
-        `import { graditar } from "graditar";`,
-        `import { View } from "react-native";`,
+        imports,
+        `import { ${tag} } from "${source}";`,
         ``,
-        `<View style={{ width: 40, height: 40, borderRadius: 20, ...graditar(${args}) }} />`,
+        `<${tag} style={{ width: 40, height: 40, borderRadius: 20, ...graditar(${args}) }} />`,
       ].join("\n");
-    case "vue":
-      return [
-        `<script setup>`,
-        `import { graditar } from "graditar";`,
-        `</script>`,
-        ``,
-        `<template>`,
-        `  <span class="avatar" :style="graditar(${attributeString(seed)}${tail})" />`,
-        `</template>`,
-      ].join("\n");
-    case "svelte":
-      return [
-        `<script>`,
-        `  import { graditarCss } from "graditar";`,
-        `</script>`,
-        ``,
-        `<span class="avatar" style:background={graditarCss(${args})} />`,
-      ].join("\n");
-    case "solid":
-      // Solid sets styles by their CSS names, so it takes the background string.
-      return [
-        `import { graditarCss } from "graditar";`,
-        ``,
-        `<span class="avatar" style={{ background: graditarCss(${args}) }} />`,
-      ].join("\n");
-    case "astro":
-      return [
-        `---`,
-        `import { graditarCss } from "graditar";`,
-        `---`,
-        ``,
-        `<span class="avatar" style={{ background: graditarCss(${args}) }} />`,
-      ].join("\n");
+    }
+    case "vue": {
+      const style = `:style="graditar(${attributeString(seed)}${tail})"`;
+      const imports = [`<script setup>`, `import { graditar } from "graditar";`];
+      let template = `  <span class="avatar" ${style} />`;
+      if (library === "shadcn-vue") {
+        imports.push(`import { Avatar, AvatarFallback } from "@/components/ui/avatar";`);
+        template = `  <Avatar>\n    <AvatarFallback ${style} />\n  </Avatar>`;
+      } else if (library === "nuxt") {
+        template = `  <UAvatar ${style} />`;
+      } else if (library === "primevue") {
+        imports.push(`import Avatar from "primevue/avatar";`);
+        template = `  <Avatar shape="circle" ${style} />`;
+      }
+      return [...imports, `</script>`, ``, `<template>`, template, `</template>`].join("\n");
+    }
+    case "svelte": {
+      const imports = [`<script>`, `  import { graditarCss } from "graditar";`];
+      let markup = `<span class="avatar" style:background={graditarCss(${args})} />`;
+      if (library === "shadcn-svelte" || library === "skeleton") {
+        const shadcn = library === "shadcn-svelte";
+        imports.push(shadcn
+          ? `  import * as Avatar from "$lib/components/ui/avatar/index.js";`
+          : `  import { Avatar } from "@skeletonlabs/skeleton-svelte";`);
+        const root = shadcn ? "Avatar.Root" : "Avatar";
+        markup = [
+          `<${root}>`,
+          `  <Avatar.Fallback style={"background: " + graditarCss(${args})} />`,
+          `</${root}>`,
+        ].join("\n");
+      }
+      return [...imports, `</script>`, ``, markup].join("\n");
+    }
+    case "solid": {
+      const imports = [`import { graditarCss } from "graditar";`];
+      const style = `style={{ display: "inline-block", width: "40px", height: "40px", "border-radius": "50%", background: graditarCss(${args}) }}`;
+      if (library === "kobalte") {
+        return [...imports, `import { Image } from "@kobalte/core/image";`, ``,
+          `<Image>`, `  <Image.Fallback ${style} />`, `</Image>`].join("\n");
+      }
+      if (library === "hope") {
+        return [...imports, `import { Box } from "@hope-ui/solid";`, ``, `<Box ${style} />`].join("\n");
+      }
+      return [...imports, ``, `<span class="avatar" style={{ background: graditarCss(${args}) }} />`].join("\n");
+    }
+    case "astro": {
+      const style = `style={{ background: graditarCss(${args}) }}`;
+      let markup = `<span class="avatar" ${style} />`;
+      if (library === "daisy") {
+        markup = `<div class="avatar avatar-placeholder">\n  <div class="w-10 rounded-full" ${style}></div>\n</div>`;
+      } else if (library === "flowbite") {
+        markup = `<div class="relative w-10 h-10 overflow-hidden rounded-full" ${style}></div>`;
+      }
+      return [`---`, `import { graditarCss } from "graditar";`, `---`, ``, markup].join("\n");
+    }
     case "css":
       return [`.avatar {`, `  background: ${graditarCss(seed, pins).replace(/\),(?=radial-gradient|#)/g, "),\n    ")};`, `}`].join("\n");
     case "img":
