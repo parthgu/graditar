@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   FORMAT_LABELS,
   FRAMEWORKS,
-  LIBRARIES,
+  FRAMEWORK_LIBRARIES,
   LIBRARY_LABELS,
   roundPin,
   snippet,
@@ -41,7 +41,9 @@ export function Editor() {
   const [pins, setPins] = useState<Pins>({});
   const [framework, setFramework] = useState<Framework>("react");
   const [format, setFormat] = useState<Format>("react");
-  const [library, setLibrary] = useState<Library>("shadcn");
+  const [selections, setSelections] = useState<Partial<Record<Framework, Library>>>({});
+  const libraries = FRAMEWORK_LIBRARIES[framework];
+  const library = selections[framework] ?? libraries[0];
   const [copied, setCopied] = useState(false);
 
   // A link such as /editor?seed=grace opens the editor on that seed.
@@ -177,7 +179,7 @@ export function Editor() {
         <div className="flex w-full flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-muted text-sm">your code</span>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <div className="border-border flex items-center rounded-full border p-0.5 text-sm">
                 <Picker
                   label="Framework"
@@ -196,14 +198,14 @@ export function Editor() {
                   </Button>
                 ))}
               </div>
-              {format === "react" && (
+              {format === framework && (
                 <Picker
                   label="UI library"
                   value={library}
-                  options={LIBRARIES}
+                  options={libraries}
                   labels={LIBRARY_LABELS}
                   className={PICKER_PILL}
-                  onChange={setLibrary}
+                  onChange={(next) => setSelections((prev) => ({ ...prev, [framework]: next }))}
                 />
               )}
               <Button isIconOnly size="sm" variant="ghost" aria-label="Download SVG" onPress={download}>
